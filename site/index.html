@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PoE 2 Crafting Optimizer</title>
+<meta name="claude:search" content="Optimizador de crafteo para Path of Exile 2 1.0, liga Conquerors of Wraeclast. Se pega un objeto copiado del juego, se eligen los modificadores deseados y la página indica el siguiente paso más barato, con probabilidades, coste esperado y simulación. Interfaz oscura y dorada; planificador y simulador de crafteo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Mundo visual del proyecto: noche, oro y azul mágico. Un solo tema. */
+:root{color-scheme:dark;--bg:#080a0f;--pan:#10141e;--card:#171d2a;--line:#2a3448;--ink:#e8ecf3;--mut:#a3aec0;--gold:#e0b95c;--gold2:#c89b3c;--mag:#8ab8ff;--ok:#5fd6a0;--bad:#ff8f85;--frac:#d8b76a;--des:#8fdc6a;--cr:#b9c8ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding:0 16px 60px}
+h1,h2{font-family:Cinzel,Georgia,serif;color:var(--gold);line-height:1.15;margin:0;text-wrap:balance}
+h2{font-size:20px}h3{font-size:15px;margin:0;font-weight:600}p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:7px;min-height:44px;padding:8px 12px;max-width:100%}
+button{cursor:pointer;font-weight:600}button:hover{border-color:var(--gold2)}button.go{background:var(--gold);color:#17110a;border-color:var(--gold)}button.x{min-width:44px;padding:0;background:none;border-color:transparent;color:var(--mut)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.mut{color:var(--mut)}.sm{font-size:14px}.num{font-variant-numeric:tabular-nums}.ok{color:var(--ok)}.bad{color:var(--bad)}.gold{color:var(--gold)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.col{display:grid;gap:14px}.sp{justify-content:space-between}
+.pan{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:18px}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}label.f>*{color:var(--ink);font-size:16px;width:100%}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;font-weight:500;color:var(--mut)}td,th{padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}td.num,th.num{text-align:right}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header,main{max-width:1240px;margin:auto}header{padding:24px 0 18px}h1{font-size:clamp(26px,4vw,38px)}
+main{display:grid;gap:18px;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.wide{grid-column:1/-1}.g3{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:480px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+textarea{width:100%;min-height:76px;resize:vertical}
+.it{background:#0b0e15;border:1px solid var(--line);border-top:3px solid var(--rc,#999);border-radius:8px;padding:14px;text-align:center}.it b{color:var(--rc);font-family:Cinzel,serif;font-size:18px}
+.sl{display:flex;align-items:center;gap:8px;border-top:1px solid #1c2433;min-height:46px;text-align:left}.sl>span:nth-child(2){flex:1}.sl i{font-style:normal;font-size:13px;color:var(--mut);width:20px;flex:none}.sl.w{color:var(--ok)}.sl.e{color:#6f7b90}
+.tag{font-size:13px;color:var(--mut)}
+</style>
+<header class="row sp"><div><h1>PoE 2 Crafting Optimizer</h1><p class="mut sm" id="meta">Cargando los datos de la 1.0…</p></div>
+<div class="row"><label class="sm mut" for="unit">Precios en</label><select id="unit"><option value="ex">Exalted</option><option value="div">Divine</option></select></div></header>
+<main>
+<div class="col">
+<section class="pan col"><h2>Tu objeto</h2>
+<div class="col" style="gap:8px"><label class="sm mut" for="paste">En el juego, cursor sobre el objeto y Ctrl+Alt+C. Pégalo aquí y se lee solo.</label><textarea id="paste" placeholder="Item Class: Boots&#10;Rarity: Rare…" spellcheck="false"></textarea><p id="pmsg" class="sm" role="status"></p></div>
+<label class="f">Tipo<select id="cls"></select></label>
+<div class="g3"><label class="f">Nivel de objeto<input id="ilvl" type="number" min="1" max="100" inputmode="numeric"></label><label class="f">Rareza<select id="rar"><option value="0">Normal</option><option value="1">Mágico</option><option value="2">Raro</option></select></label><label class="f">Base nueva (ex)<input id="base" type="number" min="0" step="0.5" inputmode="decimal"></label></div>
+<div id="item"></div>
+<div class="row"><button id="undo">Deshacer</button><button id="clear">Base blanca</button></div></section>
+<section class="pan col"><h2>Qué quieres que tenga</h2><div id="tg" class="col" style="gap:8px"></div><p id="tmsg" class="sm bad" role="status"></p><a href="#mods" class="gold sm">Elegir más mods en la lista</a></section>
+</div>
+<style>
+.hero{border-color:var(--gold2);background:linear-gradient(180deg,#1c1a18,#10141e 60%)}.hero .act{font-size:clamp(22px,3vw,30px);font-weight:700;line-height:1.2;text-wrap:balance}
+.st{display:grid;gap:2px}.st b{font-size:22px;font-variant-numeric:tabular-nums}.st span{font-size:14px;color:var(--mut)}
+#hist{width:100%;height:150px;display:block}.use{display:grid;grid-template-columns:1fr auto auto;gap:4px 16px;font-size:15px}
+.load{height:4px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent) 0/40% 100% no-repeat #222a3a;animation:l 1.1s linear infinite}@keyframes l{from{background-position:-60% 0}to{background-position:160% 0}}
+</style>
+<div class="col">
+<section class="pan hero col" aria-live="polite"><h2>Siguiente paso</h2><div id="step" class="col"></div></section>
+<section class="pan col"><h2 id="ch">Cuánto te va a costar</h2><div id="cost" class="col"></div>
+<div class="g3"><label class="f">Tu presupuesto (ex)<input id="bud" type="number" min="0" inputmode="decimal" placeholder="opcional"></label><label class="f">Terminado vale (ex)<input id="fin" type="number" min="0" inputmode="decimal" placeholder="mira el trade"></label><label class="f">Ahora vale (ex)<input id="now" type="number" min="0" inputmode="decimal" placeholder="opcional"></label></div><p id="verd"></p>
+<a class="gold sm" href="https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast" target="_blank" rel="noopener">Buscar el precio en el trade oficial</a></section>
+<section class="pan col"><h2>Otras opciones desde aquí</h2><div id="opts" class="scroll"></div></section>
+</div>
+<style>.mods{display:grid;gap:0 28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}.mr{display:grid;grid-template-columns:1fr auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}.mr .row{gap:6px;flex-wrap:nowrap}.mr select{max-width:200px}@media(max-width:560px){.mr{grid-template-columns:1fr}.mr .row{flex-wrap:wrap}}</style>
+<section class="pan col wide" id="mods"><div class="row sp"><h2>Mods que pueden salir</h2><div class="row"><input id="q" type="search" placeholder="Buscar: vida, fuego, velocidad…" aria-label="Buscar mod"><select id="src" aria-label="Origen"><option value="n">Normales</option><option value="x">Solo esencia o aleación</option><option value="d">Profanados (hueso)</option></select></div></div><p class="sm mut">Porcentaje: probabilidad de que un Exalted normal ponga ese mod, en ese tier o mejor, en una base rara vacía de este nivel.</p><div id="ml" class="mods"></div></section>
+<section class="pan col wide"><h2>Precios y monedas que usas</h2><p class="sm mut" id="pm"></p><div class="row"><label class="sm" for="click">Valor de tu tiempo por clic (ex)</label><input id="click" type="number" min="0" step="0.1" inputmode="decimal" style="width:100px"><button id="prst">Restaurar precios</button></div><details><summary style="min-height:44px;cursor:pointer;padding-top:10px">Editar precios o excluir monedas que no tienes</summary><div id="pr" class="mods"></div></details></section>
+<section class="pan col wide"><h2>Qué tan fiable es</h2>
+<p>Los mods, tiers y niveles salen de los archivos del juego 1.0. GGG no publica los pesos: las probabilidades usan los medidos por la comunidad, y los mods nuevos o de clases nuevas (espadas, dagas, escudos nuevos) llevan ≈ porque su peso es estimado.</p>
+<p>Los resultados del hueso son los menos seguros, porque el peso de los mods profanados sale de una muestra pequeña. En la reforja sigo la lectura prudente donde las guías no coinciden: Forgemark básico solo hasta nivel 64 y al menos 4 mods.</p>
+<p>No calcula Whittling, Fracturing Orb, Bloodvials, Hinekora's Lock, runas, calidad ni corrupción. Tampoco joyas, frascos ni tablillas.</p>
+<p class="sm mut">Datos: Path of Building PoE2, POE2_HTC (AGPL-3.0), poe2db y poe.ninja. Herramienta de fans, sin relación con Grinding Gear Games. <a class="gold" href="https://github.com/edisonandrades0222-ux/poe2-crafting-optimizer" target="_blank" rel="noopener">Código fuente</a>, licencia AGPL-3.0.</p></section>
+</main>
+<script src="engine.js"></script><script src="item.js"></script><script src="worker.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),h=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),KEY='poe2-forja-1';
+let D,S,W,seq=0,res={},timer,past=[];
+const ES={vida:'life',mana:'mana',fuego:'fire',frio:'cold',rayo:'lightning',caos:'chaos',resistencia:'resistance',velocidad:'speed',movimiento:'movement',ataque:'attack',lanzamiento:'cast',critico:'critical',dano:'damage',fisico:'physical',armadura:'armour',evasion:'evasion',escudo:'energy shield',energia:'energy',fuerza:'strength',destreza:'dexterity',inteligencia:'intelligence',espiritu:'spirit',rareza:'rarity',nivel:'level',hechizo:'spell',hechizos:'spell',proyectil:'projectile',precision:'accuracy',regeneracion:'regeneration',atributos:'attributes',esbirros:'minion',aturdimiento:'stun',congelacion:'freeze',maldicion:'curse',habilidades:'skills'};
+const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const C=()=>D.C.find(c=>c.id===S.cls),price=n=>S.pr[n]??D.P[n];
+const fmt=v=>v==null||!isFinite(v)?'–':S.unit==='div'?(v/D.P['Divine Orb']).toFixed(v/D.P['Divine Orb']<10?2:0).replace('.',',')+' div':(Math.abs(v)<10?v.toFixed(1).replace('.',','):Math.round(v).toLocaleString('es-CL'))+' ex';
+const pct=p=>p<=0?'0 %':p<.001?'<0,1 %':(p*100).toFixed(p<.1?1:0).replace('.',',')+' %';
+const fill=(m,ti)=>{let i=0;const r=m.r[ti][3];return m.t.replace(/#/g,()=>{let q=r[i++];if(q&&q[0]<0&&/reduced/.test(m.t))q=q.map(Math.abs).sort((a,b)=>a-b);return q?(q[0]===q[1]?q[0]:q[0]+'–'+q[1]):'#'}).replace(/\n/g,' / ')};
+const T=(m,ti)=>m.ess||m.des?'':'T'+(m.r.length-ti);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const find=(c,t,l)=>{const mi=c.p.concat(c.s).find(i=>D.M[i].t===t);let ti=0;D.M[mi].r.forEach((r,i)=>{if(r[1]<=l)ti=i});return{mi,ti}};
+const push=()=>{past.push(JSON.stringify([S.cls,S.name,S.ilvl,S.item]));if(past.length>60)past.shift()};
+const wants=x=>x.mi!=null&&S.tg.some(t=>t.mi===x.mi?x.ti>=t.ti:D.M[x.mi].ess&&D.M[x.mi].t===D.M[t.mi].t&&D.M[x.mi].r[0][3][0]&&D.M[x.mi].r[0][3][0][0]>=(D.M[t.mi].r[t.ti][3][0]||[0])[0]);
+
+function drawItem(){
+ const c=C(),I=S.item,cap=I.r===2?3:I.r,sl=(k,n)=>{const L=I.m.map((x,i)=>[x,i]).filter(([x])=>(x.mi==null?(x.side===1?'p':'s'):D.M[x.mi].k)===k);let o='';
+  for(const[x,i]of L){const m=x.mi!=null&&D.M[x.mi];o+=`<div class="sl ${wants(x)?'w':''}"><i>${k==='p'?'P':'S'}</i><span>${h(m?fill(m,x.ti):x.raw)} <span class="tag">${m?T(m,x.ti):''}${x.fr?' fracturado':''}${x.cr?' crafteado':''}${x.de?' profanado':''}</span></span>${x.mi==null?`<button class="x" data-flip="${i}" title="Cambiar entre prefijo y sufijo" aria-label="Cambiar entre prefijo y sufijo">P/S</button>`:''}<button class="x" data-rm="${i}" aria-label="Quitar mod">✕</button></div>`}
+  for(let j=L.length;j<cap;j++)o+=`<div class="sl e"><i>${k==='p'?'P':'S'}</i><span>${n} libre</span></div>`;return o};
+ $('item').innerHTML=`<div class="it" style="--rc:${['#d9dee8','#8ab8ff','#ffe27a'][I.r]}"><b>${h(S.name||c.n)}</b><p class="sm mut">${h(c.n)}, nivel ${S.ilvl}</p>${sl('p','Prefijo')+sl('s','Sufijo')||'<p class="mut sm" style="padding-top:10px">Base sin modificadores</p>'}</div>`;
+ $('cls').value=S.cls;$('ilvl').value=S.ilvl;$('rar').value=I.r;$('base').value=S.base;$('undo').disabled=!past.length}
+function sel(mi,ti,id){const m=D.M[mi];return `<select ${id} aria-label="Tier mínimo">${m.r.map((r,i)=>`<option value="${i}" ${i===ti?'selected':''} ${r[1]>S.ilvl?'disabled':''}>${T(m,i)||h(r[0])}${T(m,i)?' o mejor':''} · nv ${r[1]}</option>`).reverse().join('')}</select>`}
+function drawT(){$('tg').innerHTML=S.tg.map((t,i)=>{const m=D.M[t.mi];return `<div class="row" style="flex-wrap:nowrap;border-bottom:1px solid var(--line);padding-bottom:8px"><div style="flex:1"><div>${h(fill(m,t.ti))}</div><div class="row" style="gap:6px;margin-top:4px"><span class="tag">${m.k==='p'?'Prefijo':'Sufijo'}</span>${m.r.length>1?sel(t.mi,t.ti,`data-tt="${i}"`):`<span class="tag">${h(m.r[0][0])}</span>`}</div></div><button class="x" data-tx="${i}" aria-label="Quitar objetivo">✕</button></div>`}).join('')||'<p class="mut">Aún no hay objetivos. Elige mods en la lista de abajo.</p>'}
+function check(){const M=S.tg.map(t=>D.M[t.mi]),n=k=>M.filter(m=>m.k===k).length;
+ if(!M.length)return 'Elige al menos un mod.';if(n('p')>3||n('s')>3)return 'Un objeto raro admite como máximo 3 prefijos y 3 sufijos.';
+ if(M.filter(m=>m.ess).length>1)return 'Solo cabe un mod crafteado (esencia o aleación) por objeto.';if(M.filter(m=>m.des).length>1)return 'Solo cabe un mod profanado por objeto.';
+ const f=M.flatMap(m=>m.f);if(new Set(f).size!==f.length)return 'Dos de los mods son de la misma familia y no pueden convivir.';
+ const b=S.tg.find(t=>D.M[t.mi].r[t.ti][1]>S.ilvl);if(b)return `${fill(D.M[b.mi],b.ti)} necesita nivel de objeto ${D.M[b.mi].r[b.ti][1]}.`;return ''}
+function drawM(){const c=C(),q=plain($('q').value).split(/\s+/).filter(Boolean).map(w=>[w,ES[w]||w]),src=$('src').value;
+ const ctx=Forge.context(D,S.cls,S.ilvl,[],D.P,1),[,W0]=Forge.options(ctx,{r:2,m:[]},3,0);
+ const L=src==='n'?c.p.concat(c.s):src==='d'?c.d:c.x.map(x=>x[1]).filter(mi=>!c.p.concat(c.s).some(n=>D.M[n].t===D.M[mi].t));
+ const one=k=>{const o=L.filter(mi=>D.M[mi].k===k&&q.every(a=>a.some(w=>plain(D.M[mi].t+' '+D.M[mi].r[0][0]).includes(w)))).map(mi=>{const m=D.M[mi];let ti=S.pick[mi]??-1;if(ti<0||m.r[ti][1]>S.ilvl){ti=-1;m.r.forEach((r,i)=>{if(r[1]<=S.ilvl)ti=i});if(ti>2)ti-=2}
+  if(ti<0)return `<div class="mr mut"><span>${h(fill(m,0))}</span><span class="sm">desde nivel ${m.r[0][1]}</span></div>`;
+  const w=m.r.reduce((a,r,i)=>a+(i>=ti&&r[1]<=S.ilvl?r[2]:0),0);
+  return `<div class="mr"><div><div>${h(fill(m,ti))}</div><span class="tag">${src==='n'?(m.u?'≈ ':'')+pct(w/W0):h(m.r[0][0])}</span></div><div class="row">${m.r.length>1?sel(mi,ti,`data-pk="${mi}"`):''}<button data-want="${mi}" data-ti="${ti}">Quiero</button>${S.item.r?`<button data-have="${mi}" data-ti="${ti}">Tiene</button>`:''}</div></div>`}).join('');
+  return `<div><h3 style="padding:8px 0">${k==='p'?'Prefijos':'Sufijos'}</h3>${o||'<p class="mut sm">Nada con ese filtro.</p>'}</div>`};
+ $('ml').innerHTML=one('p')+one('s')}
+function drawP(){const c=C(),need=new Set([...c.e,...c.x].map(x=>x[0])),bone={w:'Jawbone',a:'Rib',c:'Collarbone'}[c.bone],g={w:/Iron$/,a:/Hide$/,j:/Gold$/}[c.g];
+ const L=Object.keys(D.P).filter(n=>/Essence|Alloy/.test(n)?need.has(n):/bone$|Rib$/.test(n)?n.endsWith(bone)&&!/^Gnawed/.test(n):/ (Iron|Hide|Gold)$/.test(n)?g.test(n):/^Omen/.test(n)?!/Whittling|Light|Catalysing/.test(n):!/Divine|Chance|Extraction|Vaal|Fracturing/.test(n));
+ $('pr').innerHTML=L.map((n,i)=>`<div class="mr"><label for="p${i}">${h(n)}</label><div class="row"><input id="p${i}" data-p="${h(n)}" type="number" min="0" step="any" inputmode="decimal" value="${price(n)}" style="width:110px"><button data-ban="${h(n)}" aria-pressed="${S.ban.includes(n)}">${S.ban.includes(n)?'Excluida':'Usar'}</button></div></div>`).join('');
+ $('pm').textContent=`Precios de la liga del ${new Date(D.precios).toLocaleString('es-CL',{dateStyle:'medium',timeStyle:'short'})}; 1 Divine = ${Math.round(D.divine)} ex. ${D.auto?'Se actualizan solos varias veces al día.':'No se actualizan solos: corrige los que uses mucho.'}`+(S.ban.length?` Excluyes ${S.ban.length}.`:'')}
+
+const NAME=a=>a.op==='reset'?'Empieza con una base nueva':a.use.filter(u=>!/^Omen/.test(u[0])).map(([n,k])=>(k>1?k+' × ':'')+n).join(' + ')+(a.use.some(u=>/^Omen/.test(u[0]))?' con '+a.use.filter(u=>/^Omen/.test(u[0])).map(u=>u[0]).join(' y '):'');
+const SD={1:'prefijos',2:'sufijos'};
+function how(a){const om=a.use.some(u=>/^Omen/.test(u[0]))?'Activa antes cada Omen con clic derecho en el inventario. ':'';
+ return om+({reset:'Este objeto ya no sale a cuenta: lo que falta cuesta más que volver a empezar. Véndelo o guárdalo.',trans:'Úsalo sobre la base blanca. Queda mágica con 1 mod.',aug:'Añade el segundo mod del objeto mágico.',alch:'Convierte la base en rara con 4 mods.',regal:'Pasa a raro, conserva los mods y añade 1.',exalt:'Añade 1 mod'+(a.side<3?' solo entre '+SD[a.side]:'')+'.',exalt2:'Añade 2 mods de una vez'+(a.side<3?', solo '+SD[a.side]:'')+'.',annul:'Quita 1 mod al azar'+(a.side<3?' solo entre '+SD[a.side]:'')+'.',chaos:'Quita 1 mod al azar'+(a.side<3?' solo entre '+SD[a.side]:'')+' y añade otro.',ess:'Pasa el objeto mágico a raro con ese mod garantizado.',pess:'Quita 1 mod al azar y pone el garantizado.',bone:'Añade un mod oculto. Revélalo en el Well of Souls y elige, por este orden: un mod de tu lista, un mod que no bloquee tu lista.',forge:'Marca '+(a.side<3?'los '+SD[a.side]+' que no quieres':'todos los mods que no quieres')+' y reforja una vez en el Reforging Bench. Los nuevos quedan fracturados para siempre.'}[a.op]||'')}
+function drawR(){const s=res.step,st=$('step');
+ if(res.err){st.innerHTML=`<p>${h(res.err)}</p>`;$('cost').innerHTML='';$('opts').innerHTML='';return verdict()}
+ if(!s){st.innerHTML=`<div class="load"></div><p class="mut">Calculando la ruta más barata… ${S.tg.length>4?'Con '+S.tg.length+' mods puede tardar un minuto o más.':'Suele tardar unos segundos.'}</p>`;$('cost').innerHTML='';$('opts').innerHTML='';return verdict()}
+ if(s.done){st.innerHTML='<p class="act ok">Listo. Tiene todo lo que pediste.</p><p class="mut">Para antes de usar otro orbe: a partir de aquí solo puedes perderlo.</p>';$('cost').innerHTML='';$('opts').innerHTML='';return verdict()}
+ if(s.dead){st.innerHTML='<p class="act bad">Este objeto ya no puede llegar a tu objetivo</p><p>Tiene un mod fracturado que ocupa el sitio o la familia de algo que pides. Cambia el objetivo o empieza con otra base.</p>';$('cost').innerHTML='';$('opts').innerHTML='';return verdict()}
+ const a=s.best,l=[];
+ st.innerHTML=`<p class="act">${h(NAME(a))}</p><p>${h(how(a))}</p><div class="g3"><div class="st"><b class="ok">${pct(a.up)}</b><span>avanzas</span></div><div class="st"><b class="${a.dn+a.dead>0?'bad':''}">${pct(a.dn+a.dead)}</b><span>pierdes algo</span></div><div class="st"><b>${fmt(a.cost)}</b><span>este paso</span></div></div><div class="row"><button class="go" id="did">Ya lo hice, pegar resultado</button><button id="simu">Simular la tirada</button></div>${S.log?`<p class="sm mut">${h(S.log)}</p>`:''}`;
+ const m=res.mc;
+ if(!m)$('cost').innerHTML='<div class="load"></div><p class="mut sm">Simulando crafteos completos…</p>';
+ else if(!m.n)$('cost').innerHTML=`<p>Demasiado largo para simular. Coste esperado: <b>${fmt(s.v)}</b>, contando tu tiempo.</p>`;
+ else{$('cost').innerHTML=`<p>La mitad de las veces lo terminas con <b class="gold">${fmt(m.p50)}</b> o menos desde este punto. Con mala suerte (1 de cada 20) pasas de <b>${fmt(m.p95)}</b>.</p><svg id="hist" role="img" aria-label="Distribución del coste"></svg><div class="g3"><div class="st"><b>${fmt(m.mean)}</b><span>promedio</span></div><div class="st"><b>${fmt(m.p75)}</b><span>3 de cada 4 veces</span></div><div class="st"><b>${Math.round(m.steps).toLocaleString('es-CL')}</b><span>acciones de media</span></div></div><h3>Lista de compra media</h3><div class="use num">${m.use.slice(0,9).map(([n,q])=>`<span>${h(n)}</span><span>${q<10?q.toFixed(1).replace('.',','):Math.round(q).toLocaleString('es-CL')}</span><span class="mut">${fmt(q*(n==='Base nueva'?+S.base:price(n)))}</span>`).join('')}</div><p class="sm mut">${m.n.toLocaleString('es-CL')} crafteos simulados.${m.n<200?' Son pocos: toma las cifras como aproximadas.':''}</p>`;hist()}
+ $('opts').innerHTML=`<table><thead><tr><th>Acción</th><th class="num">Avanzas</th><th class="num">Pierdes</th><th class="num">Total con tu tiempo</th></tr></thead><tbody>${s.all.map((o,i)=>`<tr><td>${i?'':'<b class="gold">'}${h(NAME(o))}${i?'':'</b>'}</td><td class="num">${pct(o.up)}</td><td class="num">${pct(o.dn+o.dead)}</td><td class="num">${fmt(o.v)}</td></tr>`).join('')}</tbody></table>`;
+ verdict()}
+function hist(){const e=$('hist'),m=res.mc;if(!e||!m||!m.n)return;const w=e.clientWidth||500,H=150,b=H-24,mx=Math.max(...m.h),n=m.h.length,x=v=>Math.min(w-1,v/m.top*w);e.setAttribute('viewBox',`0 0 ${w} ${H}`);
+ let o=m.h.map((v,i)=>{const c=(i+.5)/n*m.top;return `<rect x="${i*w/n+1}" y="${b-v/mx*(b-22)}" width="${w/n-2}" height="${v/mx*(b-22)}" fill="${c<=m.p50?'#5fd6a0':c<=m.p95?'#e0b95c':'#ff8f85'}"/>`}).join('');
+ const mk=(v,t,y,an)=>`<path d="M${x(v)} ${y+3}V${b}" stroke="#e8ecf3" stroke-dasharray="3 3"/><text x="${x(v)+(an==='end'?-5:5)}" y="${y+10}" text-anchor="${an}" fill="#e8ecf3" font-size="13">${t}</text>`;
+ o+=mk(m.p50,'la mitad',0,x(m.p50)>w*.7?'end':'start')+mk(m.p95,'19 de cada 20',0,'end');if(+S.bud>0&&S.bud<m.top)o+=`<path d="M${x(+S.bud)} 16V${b}" stroke="#8ab8ff" stroke-width="2"/>`;
+ o+=`<text x="0" y="${H-5}" fill="#a3aec0" font-size="13">0</text><text x="${w}" y="${H-5}" text-anchor="end" fill="#a3aec0" font-size="13">${fmt(m.top)} o más</text>`;e.innerHTML=o}
+function verdict(){const s=res.step,m=res.mc,v=[],cost=m&&m.n?m.mean:s&&s.v;if(!s||s.dead||s.done||!cost){$('verd').textContent='';return}
+ if(+S.bud>0&&m&&m.cdf!=null)v.push(`Con ${fmt(+S.bud)} lo terminas ${pct(m.cdf)} de las veces.`);
+ if(+S.fin>0){const g=S.fin-cost,n=+S.now||0;v.push(n>0&&n>=g?`Conviene parar y vender: ahora vale ${fmt(n)} y seguir ${g>0?'deja '+fmt(g):'pierde '+fmt(-g)} de media.`:g>0?`Seguir rinde ${fmt(g)} de media sobre el precio terminado.`:`Sale mejor comprarlo hecho: craftearlo cuesta ${fmt(cost)} de media y vale ${fmt(+S.fin)}.`)}
+ $('verd').textContent=v.join(' ')}
+
+function start(){const spawn=()=>{try{W=new Worker('worker.js');W.onmessage=e=>got(e.data);W.onerror=()=>{W=null;Brain.handle({data:D});calc()};W.postMessage({data:D})}catch(e){W=null;Brain.handle({data:D})}};start.sp=spawn;spawn()}
+function got(r){if(r.id!==seq)return;if(r.busy)return;res.on=!(r.mc||r.error||(r.step&&(r.step.done||r.step.dead)));
+ if(r.error)res={err:{imposible:'Con estas monedas y este nivel no hay forma de llegar. Revisa las monedas excluidas o baja algún tier.',grande:'Son demasiadas combinaciones. Quita un objetivo.'}[r.error]||'El cálculo falló. Cambia algún dato y vuelve a probar.'};
+ if(r.step)res.step=r.step;if(r.mc)res.mc=r.mc;drawR()}
+function calc(){clearTimeout(timer);save();const e=check();$('tmsg').textContent=e;res={};seq++;if(e){res={err:e};drawR();return}
+ drawR();timer=setTimeout(()=>{const pr={...D.P};for(const k in S.pr)pr[k]=+S.pr[k];const q={id:seq,cls:S.cls,ilvl:S.ilvl,targets:S.tg,prices:pr,base:+S.base||0,ban:S.ban,click:+S.click||0,item:S.item,budget:+S.bud||0};
+  if(calc.busy&&W&&res.on!==false){W.terminate();start.sp()}calc.busy=true;res.on=true;if(W)W.postMessage(q);else setTimeout(()=>Brain.handle(q,got),30)},250)}
+function all(){drawItem();drawT();drawM();calc()}
+
+function boot(saved){
+ const c0=D.C.find(c=>c.id==='Boots_str');
+ S={cls:'Boots_str',name:'',ilvl:75,base:1,click:.2,unit:'ex',item:{r:0,m:[]},tg:[find(c0,'#% increased Movement Speed',65),find(c0,'+# to maximum Life',46),find(c0,'+#% to Fire Resistance',48)],pr:{},ban:[],pick:{},bud:'',fin:'',now:'',log:''};
+ try{const o=saved||JSON.parse(localStorage.getItem(KEY));if(o&&D.C.some(c=>c.id===o.cls)&&o.tg.concat(o.item.m).every(x=>x.mi==null||(D.M[x.mi]&&D.M[x.mi].r[x.ti])))S={...S,...o}}catch(e){}
+ $('meta').textContent=`Parche ${D.patch}, liga ${D.liga}`;
+ $('cls').innerHTML=D.C.map(c=>[c.n,c.id]).sort((a,b)=>a[0].localeCompare(b[0],'es')).map(([n,i])=>`<option value="${i}">${h(n)}</option>`).join('');
+ for(const k of['bud','fin','now','click','unit'])$(k).value=S[k];
+ start();drawP();all();
+ $('paste').addEventListener('input',()=>{const t=$('paste').value;if(!t.trim())return;const r=ItemText.parse(D,t),p=$('pmsg');if(r.error){p.className='sm bad';p.textContent=r.error;return}
+  push();const same=r.cls===S.cls;S.cls=r.cls;S.name=r.base;S.ilvl=r.ilvl;S.item=r.item;S.log='';if(!same){S.tg=[];S.pick={}}p.className='sm '+(r.warn.length?'gold':'ok');p.textContent=(r.warn.join(' ')||`Leído: ${r.item.m.length} mods.`)+(same?'':' Cambió el tipo de objeto: elige qué quieres que tenga.')+(!r.adv&&r.item.m.length?' Con Ctrl+Alt+C la lectura es más exacta.':'');$('paste').value='';drawP();all()});
+ $('cls').onchange=e=>{push();S.cls=e.target.value;S.name='';S.item={r:0,m:[]};S.tg=[];S.pick={};S.log='';drawP();all()};
+ $('ilvl').onchange=e=>{S.ilvl=Math.max(1,Math.min(100,+e.target.value||1));all()};
+ $('rar').onchange=e=>{push();const r=+e.target.value;S.item={r,m:r===2?S.item.m:[]};all()};
+ $('base').onchange=e=>{S.base=Math.max(0,+e.target.value||0);calc()};$('click').onchange=e=>{S.click=Math.max(0,+e.target.value||0);calc()};
+ $('unit').onchange=e=>{S.unit=e.target.value;save();drawR()};
+ for(const k of['fin','now'])$(k).oninput=e=>{S[k]=e.target.value;save();verdict()};$('bud').onchange=e=>{S.bud=e.target.value;calc()};
+ $('q').oninput=drawM;$('src').onchange=drawM;$('prst').onclick=()=>{S.pr={};S.ban=[];drawP();calc()};
+ $('clear').onclick=()=>{push();S.item={r:0,m:[]};S.log='';all()};$('undo').onclick=()=>{const p=past.pop();if(!p)return;const c=S.cls;[S.cls,S.name,S.ilvl,S.item]=JSON.parse(p);if(c!==S.cls){S.tg=[];drawP()}S.log='';all()};
+ document.addEventListener('change',e=>{const d=e.target.dataset;if(d.tt!=null){S.tg[d.tt].ti=+e.target.value;all()}else if(d.pk!=null){S.pick[d.pk]=+e.target.value;save();drawM()}else if(d.p){S.pr[d.p]=Math.max(0,+e.target.value||0);calc()}});
+ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.rm!=null){push();S.item.m.splice(+d.rm,1);all()}else if(d.flip!=null){const x=S.item.m[d.flip];x.side=3-x.side;all()}
+  else if(d.tx!=null){S.tg.splice(+d.tx,1);all()}
+  else if(d.want!=null){const mi=+d.want,i=S.tg.findIndex(t=>t.mi===mi);if(i>=0)S.tg[i].ti=+d.ti;else S.tg.push({mi,ti:+d.ti});all()}
+  else if(d.have!=null){const m=D.M[d.have],cap=S.item.r===2?3:S.item.r,n=S.item.m.filter(x=>(x.mi==null?(x.side===1?'p':'s'):D.M[x.mi].k)===m.k).length;if(n>=cap||S.item.m.some(x=>x.mi!=null&&D.M[x.mi].f.some(f=>m.f.includes(f)))){$('pmsg').className='sm bad';$('pmsg').textContent=n>=cap?'No queda sitio en ese lado del objeto.':'El objeto ya tiene un mod de esa familia.';$('pmsg').scrollIntoView({block:'center'});return}push();S.item.m.push({mi:+d.have,ti:+d.ti,...(m.ess?{cr:1}:{}),...(m.des?{de:1}:{})});all()}
+  else if(d.ban){const i=S.ban.indexOf(d.ban);i<0?S.ban.push(d.ban):S.ban.splice(i,1);drawP();calc()}
+  else if(b.id==='did'){$('paste').focus();$('paste').scrollIntoView({block:'center'})}
+  else if(b.id==='simu'){push();const x=Forge.context(D,S.cls,S.ilvl,S.tg,D.P,1),a=res.step.best,old=S.item,V=it=>{let n=0;for(const q of it.m)n+=wants(q)?10:0;const s=Forge.abstract(x,it);return n-(s?s.t.filter(z=>z===1).length:50)};
+   S.item=Forge.apply(x,S.item,a,Math.random,(of,it)=>of.slice().sort((p,q)=>V({...it,m:it.m.concat(q)})-V({...it,m:it.m.concat(p)}))[0]);if(a.op==='reset')S.name=S.name||'';const nw=S.item.m.filter(m=>!old.m.includes(m)).map(m=>fill(D.M[m.mi],m.ti)),lo=old.m.filter(m=>!S.item.m.includes(m)).map(m=>m.mi!=null?fill(D.M[m.mi],m.ti):m.raw);
+   S.log='Simulación. '+(a.op==='reset'?'Base nueva.':(nw.length?'Salió: '+nw.join('; ')+'. ':'')+(lo.length?'Se fue: '+lo.join('; ')+'.':''));all()}});
+ const ro=new ResizeObserver(hist);ro.observe($('cost'));
+ window.claude?.hot?.snapshot?.(()=>S)}
+fetch('data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(async d=>{D=d;try{const p=await fetch('precios.json',{cache:'no-cache'});if(p.ok){const j=await p.json();if(j.divine>0&&j.precios>=D.precios){D.precios=j.precios;D.divine=j.divine;D.auto=true;for(const k in j.P)if(k in D.P&&j.P[k]>0)D.P[k]=+j.P[k]}}}catch(e){}const hot=window.claude?.hot;hot?.ready?hot.ready(boot):boot(hot?.data)}).catch(e=>{console.error(e);$('meta').textContent='No se pudieron cargar los datos. Recarga la página.'})
+}
+</script></body></html>
