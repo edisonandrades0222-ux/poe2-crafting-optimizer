@@ -31,6 +31,12 @@ jobs:
       - name: Actualizar precios
         continue-on-error: ${{ github.event_name == 'push' }}
         run: node tools/precios.mjs
+      # Marca cada archivo con la versión para que la caché no mezcle archivos viejos y nuevos.
+      - name: Marcar versión
+        run: |
+          v="${GITHUB_SHA::8}"
+          sed -i -E "s/(['\"])(engine\.js|item\.js|worker\.js|data\.json|indices-1\.0\.0\.json)(['\"])/\1\2?v=$v\3/g" site/index.html site/worker.js
+          test "$(grep -o "?v=$v" site/index.html site/worker.js | wc -l)" -ge 7
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
