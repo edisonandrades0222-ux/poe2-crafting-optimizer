@@ -8,7 +8,7 @@ const lineRx = t => rx[t] || (rx[t] = new RegExp('^' + esc(t).replace(/\\\+#/g, 
 const clean = l => l.replace(/\((-?[\d.]+)(?:-(-?[\d.]+))?\)/g, '').replace(/\s*\((fractured|crafted|desecrated|augmented|implicit|rune|enchant)\)/gi, '').replace(/ — Unscalable Value/i, '').trim();
 /** Busca el mod y tier de una clase que corresponde a esas líneas. */
 function match(D, C, lines, side, name) {
-  let best = null;
+  let best = null, near = null;
   for (const mi of C.p.concat(C.s, C.d, C.e.map(x => x[1]), C.x.map(x => x[1]))) {
     const m = D.M[mi]; if (side && m.k !== side) continue;
     const tl = m.t.split('\n'); if (tl.length > lines.length) continue;
@@ -18,10 +18,13 @@ function match(D, C, lines, side, name) {
     m.r.forEach((r, ti) => {
       const inr = r[3].length ? r[3].every((q, j) => v[j] === undefined || (Math.abs(v[j]) >= Math.min(...q.map(Math.abs)) - .01 && Math.abs(v[j]) <= Math.max(...q.map(Math.abs)) + .01)) : true;
       const sc = (name && r[0] === name ? 8 : 0) + (inr ? 4 : 0) + (m.ess ? 0 : 1) + (name && m.des ? 0 : .1);
+      // un objeto anterior a un parche puede traer valores fuera del rango actual: vale el tier más cercano
+      const far = !inr && !name && r[3][0] ? Math.min(...r[3][0].map(q => Math.abs(Math.abs(q) - Math.abs(v[0])))) : 0;
+      if (far && !m.ess && far <= Math.max(4, Math.abs(v[0]) * .25) && (!near || far < near.far)) near = { far, mi, ti, n: tl.length };
       if (sc >= 4 && (!best || sc > best.sc || (sc === best.sc && tl.length > best.n))) best = { sc, mi, ti, n: tl.length };
     });
   }
-  return best;
+  return best || near;
 }
 function parse(D, text) {
   const L = text.replace(/\r/g, '').split('\n').map(x => x.trim()).filter(Boolean);

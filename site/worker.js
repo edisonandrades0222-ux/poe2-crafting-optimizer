@@ -14,10 +14,51 @@ function describe(ctx, sol, it) {
     const { op, use, cost, L, side, mi, k } = o.a; return { op, use, cost: cost - ctx.click, L, side, mi, k, v: o.v, up, dn, dead: op === 'reset' ? 0 : x };
   };
   const all = g.all.map(row).sort((a, b) => a.v - b.v), pick = g.all.find(o => o.a === g.a);
-  return { v: g.v, best: row(pick), all: all.slice(0, 14), s };
+  return { v: g.v, best: row(pick), all: all.slice(0, 14), s, after: after(ctx, sol, s, pick) };
+}
+/** Qué hacer según lo que salga, para no tener que leer el objeto en cada tirada. */
+function after(ctx, sol, s, pick) {
+  if (pick.a.op === 'reset' || !pick.eff.ix) return [];
+  const m = new Map(), e = pick.eff;
+  for (let j = 0; j < e.ix.length; j++) {
+    const n = e.ix[j] < 0 ? null : sol.state(e.ix[j]); if (e.pr[j] < 1e-9) continue;
+    const gain = [], lose = [], low = [];
+    if (n) n.t.forEach((x, i) => { if (x === 2 && s.t[i] !== 2) gain.push(i); if (x !== 2 && s.t[i] === 2) lose.push(i); if (x === 1 && !s.t[i]) low.push(i); });
+    const nx = !n ? { op: 'reset', use: [['Base nueva', 1]] } : F.done(n) ? { op: 'done', use: [] } : sol.get2(n);
+    const act = nx.op + JSON.stringify(nx.use) + (nx.side || ''), k = gain + '|' + lose + '|' + act;
+    const x = m.get(k) || { p: 0, gain, lose, tags: [], act, next: { op: nx.op, use: nx.use, side: nx.side } };
+    x.p += e.pr[j]; const tg = !n ? [] : low.map(i => 'l' + i).concat(n.fp + n.lp > s.fp + s.lp ? 'p' : [], n.fs + n.ls > s.fs + s.ls ? 's' : []); const key = tg.join('+'); if (!x.tags.includes(key)) x.tags.push(key); m.set(k, x);
+  }
+  const L = [...m.values()];
+  for (const x of L) x.dup = L.some(y => y !== x && y.gain + '|' + y.lose === x.gain + '|' + x.lose);
+  return L.sort((a, b) => b.gain.length - a.gain.length || a.lose.length - b.lose.length || b.p - a.p).slice(0, 7);
+}
+/** Los tiers más altos cuyo coste esperado cabe en el presupuesto. */
+function fit(q, post) {
+  const t0 = Date.now(), M = D.M, tops = q.targets.map(t => { let b = 0; M[t.mi].r.forEach((r, i) => { if (r[1] <= q.ilvl) b = i; }); return b; });
+  let n = 0; const cost = ti => {
+    post({ id: q.id, fitting: ++n });
+    const ctx = F.context(D, q.cls, q.ilvl, q.targets.map((t, i) => ({ mi: t.mi, ti: ti[i] })), q.prices, q.base, q.ban, q.click), st = F.abstract(ctx, q.item), sol = F.plan(ctx, st);
+    if (sol.error) return Infinity; if (!st) return sol.scratch + q.base; return F.done(st) ? 0 : sol.V(st);
+  };
+  const at = o => tops.map(b => Math.max(0, b - o)), deep = Math.max(...tops); let cur = null, v = Infinity, o = 0;
+  for (; o <= deep; o++) { v = cost(at(o)); if (v <= q.budget) { cur = at(o); break; } if (Date.now() - t0 > 150000) break; }
+  if (!cur) { post({ id: q.id, fit: { ok: false, v } }); return; }
+  // sube de a un tier por vuelta mientras quepa; un mod que no cabe no se vuelve a probar
+  const stop = new Set();
+  for (let more = o > 0; more && Date.now() - t0 < 60000;) {
+    more = false;
+    for (let i = 0; i < cur.length; i++) {
+      if (stop.has(i) || cur[i] >= tops[i]) continue;
+      const c = cur.slice(); c[i]++; const w = cost(c);
+      if (w <= q.budget) { cur = c; v = w; more = true; } else stop.add(i);
+    }
+  }
+  post({ id: q.id, fit: { ok: true, ti: cur, v } });
 }
 function handle(q, post) {
   if (q.data) { D = q.data; return; }
+  if (q.fit) { fit(q, post); return; }
   const k = JSON.stringify([q.cls, q.ilvl, q.targets, q.prices, q.base, q.ban, q.click]);
   let r = null;
   if (memo.k === k) r = describe(memo.ctx, memo.sol, q.item);

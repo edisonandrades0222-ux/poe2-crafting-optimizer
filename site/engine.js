@@ -169,7 +169,7 @@ function actions(ctx, s) {
     }
     // Reforja con Forgemarks (una vez por objeto)
     const bad = [P, S].map(sd => (sd === P ? s.fp : s.fs) + T.filter((t, i) => t.side === sd && s.t[i] === 1).length);
-    if (!s.g && !s.lp && !s.ls && !s.d && cnt(ctx, s, P) + cnt(ctx, s, S) >= 4) MARK[C.g].forEach((nm, g) => {
+    if (!s.g && !s.lp && !s.ls) MARK[C.g].forEach((nm, g) => {
       if (MID[g] > ilvl || (g === 0 && ilvl > 64)) return;
       for (const side of [BOTH, P, S]) {
         if (side === BOTH ? !(bad[0] + bad[1]) : !bad[side - 1] || !bad[2 - side]) continue;
@@ -319,7 +319,7 @@ function apply(ctx, item, a, rnd, pick) {
       if (of.length) it.m.push(pick ? pick(of, it) : of[0]); break;
     }
     case 'forge': {
-      const marked = it.m.filter(x => (mside(ctx, x) & a.side) && wanted(ctx, x) < 0 && !x.fr && !x.de);
+      const marked = it.m.filter(x => (mside(ctx, x) & a.side) && wanted(ctx, x) < 0 && !x.fr);
       it.m = it.m.filter(x => !marked.includes(x));
       for (let i = 0; i < marked.length; i++) { const x = add(BOTH, a.L, { soft: 1 }); if (x) x.fr = 1; }
       it.g = 1; break;

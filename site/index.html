@@ -39,18 +39,19 @@ textarea{width:100%;min-height:76px;resize:vertical}
 <div class="g3"><label class="f">Nivel de objeto<input id="ilvl" type="number" min="1" max="100" inputmode="numeric"></label><label class="f">Rareza<select id="rar"><option value="0">Normal</option><option value="1">Mágico</option><option value="2">Raro</option></select></label><label class="f">Base nueva (ex)<input id="base" type="number" min="0" step="0.5" inputmode="decimal"></label></div>
 <div id="item"></div>
 <div class="row"><button id="undo">Deshacer</button><button id="clear">Base blanca</button></div></section>
-<section class="pan col"><h2>Qué quieres que tenga</h2><div id="tg" class="col" style="gap:8px"></div><p id="tmsg" class="sm bad" role="status"></p><a href="#mods" class="gold sm">Elegir más mods en la lista</a></section>
+<section class="pan col"><h2>Qué quieres que tenga</h2><div class="row" id="sty" role="group" aria-label="Elegir mods por estilo"></div><div id="tg" class="col" style="gap:8px"></div><p id="tmsg" class="sm bad" role="status"></p><div class="row" style="align-items:end;flex-wrap:nowrap"><label class="f" style="flex:1">Tu presupuesto (ex)<input id="bud" type="number" min="0" inputmode="decimal" placeholder="por ejemplo 100"></label><button id="fit">Ajustar tiers</button></div><p id="fmsg" class="sm" role="status"></p><a href="#mods" class="gold sm">Elegir más mods en la lista</a></section>
 </div>
 <style>
 .hero{border-color:var(--gold2);background:linear-gradient(180deg,#1c1a18,#10141e 60%)}.hero .act{font-size:clamp(22px,3vw,30px);font-weight:700;line-height:1.2;text-wrap:balance}
 .st{display:grid;gap:2px}.st b{font-size:22px;font-variant-numeric:tabular-nums}.st span{font-size:14px;color:var(--mut)}
 #hist{width:100%;height:150px;display:block}.use{display:grid;grid-template-columns:1fr auto auto;gap:4px 16px;font-size:15px}
+.aft{display:grid;gap:0}.aft>div{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}#bot{padding:14px;gap:12px}#bot .g3{grid-template-columns:repeat(3,minmax(0,1fr))}#bot .act{font-size:22px;font-weight:700;line-height:1.2}#bot .st b{font-size:18px}
 .load{height:4px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent) 0/40% 100% no-repeat #222a3a;animation:l 1.1s linear infinite}@keyframes l{from{background-position:-60% 0}to{background-position:160% 0}}
 </style>
 <div class="col">
-<section class="pan hero col" aria-live="polite"><h2>Siguiente paso</h2><div id="step" class="col"></div></section>
+<section class="pan hero col" aria-live="polite"><div class="row sp"><h2>Siguiente paso</h2><button id="float">Abrir modo bot</button></div><div id="step" class="col"></div></section>
 <section class="pan col"><h2 id="ch">Cuánto te va a costar</h2><div id="cost" class="col"></div>
-<div class="g3"><label class="f">Tu presupuesto (ex)<input id="bud" type="number" min="0" inputmode="decimal" placeholder="opcional"></label><label class="f">Terminado vale (ex)<input id="fin" type="number" min="0" inputmode="decimal" placeholder="mira el trade"></label><label class="f">Ahora vale (ex)<input id="now" type="number" min="0" inputmode="decimal" placeholder="opcional"></label></div><p id="verd"></p>
+<div class="g3"><label class="f">Terminado vale (ex)<input id="fin" type="number" min="0" inputmode="decimal" placeholder="mira el trade"></label><label class="f">Ahora vale (ex)<input id="now" type="number" min="0" inputmode="decimal" placeholder="opcional"></label></div><p id="verd"></p>
 <a class="gold sm" href="https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast" target="_blank" rel="noopener">Buscar el precio en el trade oficial</a></section>
 <section class="pan col"><h2>Otras opciones desde aquí</h2><div id="opts" class="scroll"></div></section>
 </div>
@@ -58,16 +59,17 @@ textarea{width:100%;min-height:76px;resize:vertical}
 <section class="pan col wide" id="mods"><div class="row sp"><h2>Mods que pueden salir</h2><div class="row"><input id="q" type="search" placeholder="Buscar: vida, fuego, velocidad…" aria-label="Buscar mod"><select id="src" aria-label="Origen"><option value="n">Normales</option><option value="x">Solo esencia o aleación</option><option value="d">Profanados (hueso)</option></select></div></div><p class="sm mut">Porcentaje: probabilidad de que un Exalted normal ponga ese mod, en ese tier o mejor, en una base rara vacía de este nivel.</p><div id="ml" class="mods"></div></section>
 <section class="pan col wide"><h2>Precios y monedas que usas</h2><p class="sm mut" id="pm"></p><div class="row"><label class="sm" for="click">Valor de tu tiempo por clic (ex)</label><input id="click" type="number" min="0" step="0.1" inputmode="decimal" style="width:100px"><button id="prst">Restaurar precios</button></div><details><summary style="min-height:44px;cursor:pointer;padding-top:10px">Editar precios o excluir monedas que no tienes</summary><div id="pr" class="mods"></div></details></section>
 <section class="pan col wide"><h2>Qué tan fiable es</h2>
-<p>Los mods, tiers y niveles salen de los archivos del juego 1.0. GGG no publica los pesos: las probabilidades usan los medidos por la comunidad, y los mods nuevos o de clases nuevas (espadas, dagas, escudos nuevos) llevan ≈ porque su peso es estimado.</p>
-<p>Los resultados del hueso son los menos seguros, porque el peso de los mods profanados sale de una muestra pequeña. En la reforja sigo la lectura prudente donde las guías no coinciden: Forgemark básico solo hasta nivel 64 y al menos 4 mods.</p>
+<p>Los mods, tiers y niveles salen de los archivos del juego, con los cambios del parche 1.0.1. GGG no publica los pesos: las probabilidades usan los medidos por la comunidad, y los mods nuevos o de clases nuevas (espadas, dagas, escudos nuevos) llevan ≈ cuando su peso es estimado.</p>
+<p>Los resultados del hueso son los menos seguros, porque el peso de los mods profanados sale de una muestra pequeña. El Forgemark básico solo se usa en objetos de nivel 64 o menos.</p>
+<p>El modo bot aconseja y tú haces cada clic en el juego. No mueve el ratón, no pulsa teclas y lee lo copiado solo cuando pulsas el botón o pegas, porque GGG prohíbe automatizar acciones y puede cerrar la cuenta.</p>
 <p>No calcula Whittling, Fracturing Orb, Bloodvials, Hinekora's Lock, runas, calidad ni corrupción. Tampoco joyas, frascos ni tablillas.</p>
 <p class="sm mut">Datos: Path of Building PoE2, POE2_HTC (AGPL-3.0), poe2db y poe.ninja. Herramienta de fans, sin relación con Grinding Gear Games. <a class="gold" href="https://github.com/edisonandrades0222-ux/poe2-crafting-optimizer" target="_blank" rel="noopener">Código fuente</a>, licencia AGPL-3.0.</p></section>
 </main>
 <script src="engine.js"></script><script src="item.js"></script><script src="worker.js"></script>
 <script>
 {
-const $=i=>document.getElementById(i),h=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),KEY='poe2-forja-1';
-let D,S,W,seq=0,res={},timer,past=[];
+const $=i=>document.getElementById(i),h=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),KEY='poe2-forja-2',OLD='poe2-forja-1';
+let D,S,W,fitOn=false,pip=null,seq=0,res={},timer,past=[];
 const ES={vida:'life',mana:'mana',fuego:'fire',frio:'cold',rayo:'lightning',caos:'chaos',resistencia:'resistance',velocidad:'speed',movimiento:'movement',ataque:'attack',lanzamiento:'cast',critico:'critical',dano:'damage',fisico:'physical',armadura:'armour',evasion:'evasion',escudo:'energy shield',energia:'energy',fuerza:'strength',destreza:'dexterity',inteligencia:'intelligence',espiritu:'spirit',rareza:'rarity',nivel:'level',hechizo:'spell',hechizos:'spell',proyectil:'projectile',precision:'accuracy',regeneracion:'regeneration',atributos:'attributes',esbirros:'minion',aturdimiento:'stun',congelacion:'freeze',maldicion:'curse',habilidades:'skills'};
 const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const C=()=>D.C.find(c=>c.id===S.cls),price=n=>S.pr[n]??D.P[n];
@@ -75,7 +77,13 @@ const fmt=v=>v==null||!isFinite(v)?'–':S.unit==='div'?(v/D.P['Divine Orb']).to
 const pct=p=>p<=0?'0 %':p<.001?'<0,1 %':(p*100).toFixed(p<.1?1:0).replace('.',',')+' %';
 const fill=(m,ti)=>{let i=0;const r=m.r[ti][3];return m.t.replace(/#/g,()=>{let q=r[i++];if(q&&q[0]<0&&/reduced/.test(m.t))q=q.map(Math.abs).sort((a,b)=>a-b);return q?(q[0]===q[1]?q[0]:q[0]+'–'+q[1]):'#'}).replace(/\n/g,' / ')};
 const T=(m,ti)=>m.ess||m.des?'':'T'+(m.r.length-ti);
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+// Lo guardado usa el texto del mod, no su posición, para que siga valiendo tras un parche
+const kind=m=>m.ess?1:m.des?2:0;
+const pack=()=>{const f=x=>x.mi==null?x:{...x,mi:undefined,ti:undefined,id:[D.M[x.mi].t,D.M[x.mi].k,kind(D.M[x.mi]),D.M[x.mi].r[x.ti][0]]};return {...S,pick:{},tg:S.tg.map(f),item:{...S.item,m:S.item.m.map(f)}}};
+const unpack=(o,old)=>{const c=D.C.find(q=>q.id===o.cls);if(!c)return null;const all=c.p.concat(c.s,c.d,c.x.map(x=>x[1]),c.e.map(x=>x[1]));
+ const f=x=>{let id=x.id;if(old&&x.mi!=null){const m=old[x.mi];id=m&&[m[0],m[1],m[2],m[3][x.ti]]}if(!id)return x.mi==null&&x.raw?x:null;const mi=all.find(i=>{const m=D.M[i];return m.t===id[0]&&m.k===id[1]&&kind(m)===id[2]&&m.r.some(r=>r[0]===id[3])});if(mi==null)return null;const y={...x,mi,ti:D.M[mi].r.findIndex(r=>r[0]===id[3])};delete y.id;return y};
+ return {...o,pick:{},tg:o.tg.map(f).filter(Boolean),item:{...o.item,m:o.item.m.map(f).filter(Boolean)}}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch(e){}};
 const find=(c,t,l)=>{const mi=c.p.concat(c.s).find(i=>D.M[i].t===t);let ti=0;D.M[mi].r.forEach((r,i)=>{if(r[1]<=l)ti=i});return{mi,ti}};
 const push=()=>{past.push(JSON.stringify([S.cls,S.name,S.ilvl,S.item]));if(past.length>60)past.shift()};
 const wants=x=>x.mi!=null&&S.tg.some(t=>t.mi===x.mi?x.ti>=t.ti:D.M[x.mi].ess&&D.M[x.mi].t===D.M[t.mi].t&&D.M[x.mi].r[0][3][0]&&D.M[x.mi].r[0][3][0][0]>=(D.M[t.mi].r[t.ti][3][0]||[0])[0]);
@@ -111,13 +119,54 @@ const NAME=a=>a.op==='reset'?'Empieza con una base nueva':a.use.filter(u=>!/^Ome
 const SD={1:'prefijos',2:'sufijos'};
 function how(a){const om=a.use.some(u=>/^Omen/.test(u[0]))?'Activa antes cada Omen con clic derecho en el inventario. ':'';
  return om+({reset:'Este objeto ya no sale a cuenta: lo que falta cuesta más que volver a empezar. Véndelo o guárdalo.',trans:'Úsalo sobre la base blanca. Queda mágica con 1 mod.',aug:'Añade el segundo mod del objeto mágico.',alch:'Convierte la base en rara con 4 mods.',regal:'Pasa a raro, conserva los mods y añade 1.',exalt:'Añade 1 mod'+(a.side<3?' solo entre '+SD[a.side]:'')+'.',exalt2:'Añade 2 mods de una vez'+(a.side<3?', solo '+SD[a.side]:'')+'.',annul:'Quita 1 mod al azar'+(a.side<3?' solo entre '+SD[a.side]:'')+'.',chaos:'Quita 1 mod al azar'+(a.side<3?' solo entre '+SD[a.side]:'')+' y añade otro.',ess:'Pasa el objeto mágico a raro con ese mod garantizado.',pess:'Quita 1 mod al azar y pone el garantizado.',bone:'Añade un mod oculto. Revélalo en el Well of Souls y elige, por este orden: un mod de tu lista, un mod que no bloquee tu lista.',forge:'Marca '+(a.side<3?'los '+SD[a.side]+' que no quieres':'todos los mods que no quieres')+' y reforja una vez en el Reforging Bench. Los nuevos quedan fracturados para siempre.'}[a.op]||'')}
-function drawR(){const s=res.step,st=$('step');
+const goal=i=>{const t=S.tg[i];if(!t)return '';const m=D.M[t.mi],n=m.t.replace(/\+?#%? ?(increased )?(to )?/g,'').replace(/\n/g,' / ');return n+(m.r.length>1?` ${T(m,t.ti)}${t.ti<m.r.length-1?' o mejor':''}`:'')};
+const tagTxt=x=>{const T=x.tags.filter(Boolean).map(t=>t.split('+').map(q=>q==='p'?'un prefijo que no pediste':q==='s'?'un sufijo que no pediste':`${h(D.M[S.tg[+q.slice(1)].mi].t.replace(/\+?#%? ?(increased )?(to )?/g,'').replace(/\n/g,' / '))} de tier bajo`).join(' más '));return [...new Set(T)].slice(0,3).join(', o ')};
+const cap=t=>t&&t[0].toUpperCase()+t.slice(1);
+function aftHTML(){const L=[];for(const x of res.step.after||[]){const y=x.gain.length===1&&!x.lose.length&&!x.dup&&L.find(z=>z.any&&z.act===x.act);if(y){y.p+=x.p;y.any.push(x.gain[0])}else L.push({...x,any:x.gain.length===1&&!x.lose.length&&!x.dup?[x.gain[0]]:null})}if(L.length<1)return '';const same=new Set(L.map(x=>x.act)).size===1;
+ return `<div class="aft"><b class="sm mut">Según lo que salga</b>${same&&L[0].next.op!=='done'?`<div style="display:block">Salga lo que salga: <b>${h(NAME(L[0].next))}</b></div>`:L.map(x=>`<div><span class="${x.lose.length?'bad':x.gain.length?'ok':''}">${x.any?'Sale '+x.any.map(i=>h(goal(i))).join(', o '):x.gain.length?'Sale '+x.gain.map(i=>h(goal(i))).join(' y '):''}${x.gain.length&&x.lose.length?', ':''}${x.lose.length?(x.gain.length?'p':'P')+'ierdes '+x.lose.map(i=>h(goal(i))).join(' y '):''}${!x.gain.length&&!x.lose.length?(x.dup&&cap(tagTxt(x))||'Otra cosa'):x.dup&&tagTxt(x)?', con '+tagTxt(x):''}</span><span class="mut num">${pct(x.p)}</span><b>${x.next.op==='done'?'<span class="ok">Terminado</span>':h(NAME(x.next))}</b></div>`).join('')}</div>`}
+function stepHTML(bot){const s=res.step;if(res.err)return `<p>${h(res.err)}</p>`;if(!s)return '<div class="load"></div><p class="mut">Calculando…</p>';
+ const read=`<button class="${s.done?'':'go'}" data-act="read">Leer objeto copiado</button>`;
+ if(s.done)return `<p class="act ok">Listo, para aquí. Tiene todo lo que pediste.</p>${bot?`<div class="row">${read}</div>`:''}`;if(s.dead)return `<p class="act bad">Este objeto ya no puede llegar a tu objetivo.</p><div class="row">${read}</div>`;
+ const a=s.best;return `<p class="act">${h(NAME(a))}</p><p class="${bot?'sm':''}">${h(how(a))}</p><div class="g3"><div class="st"><b class="ok">${pct(a.up)}</b><span>avanzas</span></div><div class="st"><b class="${a.dn+a.dead>0?'bad':''}">${pct(a.dn+a.dead)}</b><span>pierdes algo</span></div><div class="st"><b>${fmt(a.cost)}</b><span>este paso</span></div></div>${aftHTML()}<div class="row">${read}${bot?'':'<button data-act="simu">Simular la tirada</button>'}</div>${S.log&&!bot?`<p class="sm mut">${h(S.log)}</p>`:''}<p class="sm mut">Gastado según el plan: <b class="num">${fmt(S.spent||0)}</b> en ${S.ns||0} pasos leídos. <button data-act="zero" style="min-height:32px;padding:2px 10px">Poner a cero</button></p>`}
+function drawBot(){if(!pip||pip.closed)return;const b=pip.document.getElementById('bot');if(b)b.innerHTML=`<p class="sm mut">${h(S.name||C().n)}, nivel ${S.ilvl}</p>`+stepHTML(true)+`<p id="bmsg" class="sm ${$('pmsg').className.replace('sm','')}">${h($('pmsg').textContent)}</p><p class="sm mut">En el juego: Ctrl+Alt+C sobre el objeto. Aquí: el botón, o clic en la ventana y Ctrl+V.</p>`}
+async function openBot(){const css=[...document.querySelectorAll('style,link[rel=stylesheet]')].map(e=>e.outerHTML).join('');
+ try{pip=window.documentPictureInPicture?await documentPictureInPicture.requestWindow({width:400,height:560}):window.open('','bot','popup,width=400,height=560')}catch(e){pip=null}
+ if(!pip){note('Este navegador no deja abrir la ventana flotante aquí. Usa la versión de GitHub en Chrome o Edge, o sigue los pasos en esta página.',1);return}
+ const d=pip.document;d.title='Bot de crafteo';d.head.innerHTML='<meta name="viewport" content="width=device-width">'+css;d.body.innerHTML='<div id="bot" class="col"></div>';d.documentElement.lang='es';
+ d.addEventListener('click',e=>act(e,pip));d.addEventListener('paste',e=>{e.preventDefault();ingest(e.clipboardData.getData('text'))});drawBot()}
+function note(t,bad){$('pmsg').className='sm '+(bad?'bad':'ok');$('pmsg').textContent=t;drawBot()}
+async function act(e,w){const b=e.target.closest('[data-act]');if(!b)return;const k=b.dataset.act;
+ if(k==='zero'){S.spent=0;S.ns=0;save();drawR()}else if(k==='simu')simu();
+ else if(k==='read'){let t='';try{t=await w.navigator.clipboard.readText()}catch(x){note('El navegador no dio permiso para leer lo copiado. Haz clic aquí y pulsa Ctrl+V.',1);if(w===window)$('paste').focus();return}ingest(t)}}
+/** Entra un objeto copiado del juego; si cambió, se da por hecho el paso recomendado. */
+function ingest(t){const r=ItemText.parse(D,t);if(r.error){note(r.error,1);return false}
+ const same=r.cls===S.cls,sig=o=>JSON.stringify(o),eq=same&&r.ilvl===S.ilvl&&sig(r.item)===sig(S.item)&&(S.last||'')===t.trim();
+ if(eq){note('Es el mismo objeto que ya leí. Haz la tirada y cópialo de nuevo.',1);return true}
+ if(same&&S.last&&res.step&&res.step.best){S.spent=(S.spent||0)+res.step.best.cost;S.ns=(S.ns||0)+1}
+ S.last=t.trim();push();S.cls=r.cls;S.name=r.base;S.ilvl=r.ilvl;S.item=r.item;S.log='';if(!same){S.tg=[];S.pick={};S.spent=0;S.ns=0}
+ note((r.warn.join(' ')||`Leído: ${r.item.m.length} mods.`)+(same?'':' Es otro tipo de objeto: elige qué quieres que tenga.')+(!r.adv&&r.item.m.length?' Con Ctrl+Alt+C la lectura es más exacta.':''),r.warn.length>0&&!r.item.m.length);
+ $('paste').value='';drawP();all();return true}
+function simu(){push();const x=Forge.context(D,S.cls,S.ilvl,S.tg,D.P,1),a=res.step.best,old=S.item,V=it=>{let n=0;for(const q of it.m)n+=wants(q)?10:0;const s=Forge.abstract(x,it);return n-(s?s.t.filter(z=>z===1).length:50)};
+   S.item=Forge.apply(x,S.item,a,Math.random,(of,it)=>of.slice().sort((p,q)=>V({...it,m:it.m.concat(q)})-V({...it,m:it.m.concat(p)}))[0]);if(a.op==='reset')S.name=S.name||'';const nw=S.item.m.filter(m=>!old.m.includes(m)).map(m=>fill(D.M[m.mi],m.ti)),lo=old.m.filter(m=>!S.item.m.includes(m)).map(m=>m.mi!=null?fill(D.M[m.mi],m.ti):m.raw);
+   S.log='Simulación. '+(a.op==='reset'?'Base nueva.':(nw.length?'Salió: '+nw.join('; ')+'. ':'')+(lo.length?'Se fue: '+lo.join('; ')+'.':''));all()}
+// ---- elegir por ti ----
+const STY={Defensa:[/^#% increased Movement Speed$/,/^\+# to maximum Life$/,/^\+#% to Fire Resistance$/,/^\+#% to Cold Resistance$/,/^\+#% to Lightning Resistance$/],Ataque:[/^#% increased Physical Damage$/,/^#% increased Attack Speed$/,/^Adds # to # Physical Damage( to Attacks)?$/,/Critical Hit Chance$/,/Level of all (Melee|Projectile|Attack) Skills$/],Hechizos:[/^#% increased Spell Damage$/,/^#% increased Cast Speed$/,/Level of all Spell Skills$/,/^#% increased Critical Hit Chance( for Spells)?$/,/^\+# to maximum Mana$/]};
+function style(n){const c=C(),L=c.p.concat(c.s),out=[],f=new Set();for(const re of STY[n]){const mi=L.find(i=>re.test(D.M[i].t));if(mi==null||out.length>=3)continue;const m=D.M[mi];if(m.f.some(x=>f.has(x))||m.r[0][1]>S.ilvl)continue;m.f.forEach(x=>f.add(x));let ti=0;m.r.forEach((r,i)=>{if(r[1]<=S.ilvl)ti=i});out.push({mi,ti:Math.max(0,ti-2)})}return out}
+function drawS(){$('sty').innerHTML=Object.keys(STY).filter(n=>style(n).length>1).map(n=>`<button data-sty="${n}">${n}</button>`).join('')||'<span class="sm mut">Elige los mods en la lista de abajo.</span>'}
+function fitTiers(){const b=+$('bud').value;const e=check(),m=$('fmsg');if(!(b>0)){m.className='sm bad';m.textContent='Escribe tu presupuesto en Exalted.';return}
+ if(e&&!/necesita nivel/.test(e)){m.className='sm bad';m.textContent=e;return}
+ clearTimeout(timer);seq++;if(W){W.terminate();start.sp()}res={};fitOn=true;$('fit').disabled=true;m.className='sm mut';m.textContent='Probando combinaciones de tiers…';drawR();
+ const pr={...D.P};for(const k in S.pr)pr[k]=+S.pr[k];const q={id:seq,fit:1,cls:S.cls,ilvl:S.ilvl,targets:S.tg,prices:pr,base:+S.base||0,ban:S.ban,click:+S.click||0,item:S.item,budget:b};
+ if(W)W.postMessage(q);else setTimeout(()=>Brain.handle(q,got),30)}
+function fitted(r){const m=$('fmsg');if(r.fitting){m.textContent=`Probando combinaciones de tiers… (${r.fitting})`;return}
+ if(r.fit.ok){r.fit.ti.forEach((t,i)=>S.tg[i].ti=t);m.className='sm ok';m.textContent=`Son los mejores tiers que encontré dentro de tu presupuesto: ${fmt(r.fit.v)} de media, contando tu tiempo.`}
+ else{m.className='sm bad';m.textContent=isFinite(r.fit.v)?`Ni con los tiers más bajos cabe: haría falta cerca de ${fmt(r.fit.v)}. Quita un mod o sube el presupuesto.`:'No encontré una combinación que quepa. Quita un mod o sube el presupuesto.'}all()}
+function drawR(){drawBot();const s=res.step,st=$('step');
  if(res.err){st.innerHTML=`<p>${h(res.err)}</p>`;$('cost').innerHTML='';$('opts').innerHTML='';return verdict()}
- if(!s){st.innerHTML=`<div class="load"></div><p class="mut">Calculando la ruta más barata… ${S.tg.length>4?'Con '+S.tg.length+' mods puede tardar un minuto o más.':'Suele tardar unos segundos.'}</p>`;$('cost').innerHTML='';$('opts').innerHTML='';return verdict()}
+ if(!s){st.innerHTML=fitOn?'<div class="load"></div><p class="mut">Buscando los mejores tiers para tu presupuesto…</p>':`<div class="load"></div><p class="mut">Calculando la ruta más barata… ${S.tg.length>4?'Con '+S.tg.length+' mods puede tardar un minuto o más.':'Suele tardar unos segundos.'}</p>`;$('cost').innerHTML='';$('opts').innerHTML='';return verdict()}
  if(s.done){st.innerHTML='<p class="act ok">Listo. Tiene todo lo que pediste.</p><p class="mut">Para antes de usar otro orbe: a partir de aquí solo puedes perderlo.</p>';$('cost').innerHTML='';$('opts').innerHTML='';return verdict()}
  if(s.dead){st.innerHTML='<p class="act bad">Este objeto ya no puede llegar a tu objetivo</p><p>Tiene un mod fracturado que ocupa el sitio o la familia de algo que pides. Cambia el objetivo o empieza con otra base.</p>';$('cost').innerHTML='';$('opts').innerHTML='';return verdict()}
- const a=s.best,l=[];
- st.innerHTML=`<p class="act">${h(NAME(a))}</p><p>${h(how(a))}</p><div class="g3"><div class="st"><b class="ok">${pct(a.up)}</b><span>avanzas</span></div><div class="st"><b class="${a.dn+a.dead>0?'bad':''}">${pct(a.dn+a.dead)}</b><span>pierdes algo</span></div><div class="st"><b>${fmt(a.cost)}</b><span>este paso</span></div></div><div class="row"><button class="go" id="did">Ya lo hice, pegar resultado</button><button id="simu">Simular la tirada</button></div>${S.log?`<p class="sm mut">${h(S.log)}</p>`:''}`;
+ st.innerHTML=stepHTML(false);
  const m=res.mc;
  if(!m)$('cost').innerHTML='<div class="load"></div><p class="mut sm">Simulando crafteos completos…</p>';
  else if(!m.n)$('cost').innerHTML=`<p>Demasiado largo para simular. Coste esperado: <b>${fmt(s.v)}</b>, contando tu tiempo.</p>`;
@@ -135,24 +184,26 @@ function verdict(){const s=res.step,m=res.mc,v=[],cost=m&&m.n?m.mean:s&&s.v;if(!
  $('verd').textContent=v.join(' ')}
 
 function start(){const spawn=()=>{try{W=new Worker('worker.js');W.onmessage=e=>got(e.data);W.onerror=()=>{W=null;Brain.handle({data:D});calc()};W.postMessage({data:D})}catch(e){W=null;Brain.handle({data:D})}};start.sp=spawn;spawn()}
-function got(r){if(r.id!==seq)return;if(r.busy)return;res.on=!(r.mc||r.error||(r.step&&(r.step.done||r.step.dead)));
+function got(r){if(r.id!==seq)return;if(r.busy)return;if(r.fitting||r.fit)return fitted(r);res.on=!(r.mc||r.error||(r.step&&(r.step.done||r.step.dead)));
  if(r.error)res={err:{imposible:'Con estas monedas y este nivel no hay forma de llegar. Revisa las monedas excluidas o baja algún tier.',grande:'Son demasiadas combinaciones. Quita un objetivo.'}[r.error]||'El cálculo falló. Cambia algún dato y vuelve a probar.'};
  if(r.step)res.step=r.step;if(r.mc)res.mc=r.mc;drawR()}
-function calc(){clearTimeout(timer);save();const e=check();$('tmsg').textContent=e;res={};seq++;if(e){res={err:e};drawR();return}
+function calc(){fitOn=false;$('fit').disabled=false;clearTimeout(timer);save();const e=check();$('tmsg').textContent=e;res={};seq++;if(e){res={err:e};drawR();return}
  drawR();timer=setTimeout(()=>{const pr={...D.P};for(const k in S.pr)pr[k]=+S.pr[k];const q={id:seq,cls:S.cls,ilvl:S.ilvl,targets:S.tg,prices:pr,base:+S.base||0,ban:S.ban,click:+S.click||0,item:S.item,budget:+S.bud||0};
   if(calc.busy&&W&&res.on!==false){W.terminate();start.sp()}calc.busy=true;res.on=true;if(W)W.postMessage(q);else setTimeout(()=>Brain.handle(q,got),30)},250)}
-function all(){drawItem();drawT();drawM();calc()}
+function all(){drawItem();drawS();drawT();drawM();calc()}
 
-function boot(saved){
+function boot(saved){if(saved&&!saved.v2)saved=null;
  const c0=D.C.find(c=>c.id==='Boots_str');
- S={cls:'Boots_str',name:'',ilvl:75,base:1,click:.2,unit:'ex',item:{r:0,m:[]},tg:[find(c0,'#% increased Movement Speed',65),find(c0,'+# to maximum Life',46),find(c0,'+#% to Fire Resistance',48)],pr:{},ban:[],pick:{},bud:'',fin:'',now:'',log:''};
- try{const o=saved||JSON.parse(localStorage.getItem(KEY));if(o&&D.C.some(c=>c.id===o.cls)&&o.tg.concat(o.item.m).every(x=>x.mi==null||(D.M[x.mi]&&D.M[x.mi].r[x.ti])))S={...S,...o}}catch(e){}
+ S={cls:'Boots_str',name:'',ilvl:75,base:1,click:.2,unit:'ex',item:{r:0,m:[]},tg:[find(c0,'#% increased Movement Speed',65),find(c0,'+# to maximum Life',46),find(c0,'+#% to Fire Resistance',48)],pr:{},ban:[],pick:{},bud:'',fin:'',now:'',log:'',spent:0,ns:0};
+ try{let o=saved||JSON.parse(localStorage.getItem(KEY)),old=null;if(!o&&(o=JSON.parse(localStorage.getItem(OLD))))old=boot.old;o=o&&unpack(o,old);if(o)S={...S,...o}}catch(e){}
  $('meta').textContent=`Parche ${D.patch}, liga ${D.liga}`;
  $('cls').innerHTML=D.C.map(c=>[c.n,c.id]).sort((a,b)=>a[0].localeCompare(b[0],'es')).map(([n,i])=>`<option value="${i}">${h(n)}</option>`).join('');
  for(const k of['bud','fin','now','click','unit'])$(k).value=S[k];
  start();drawP();all();
- $('paste').addEventListener('input',()=>{const t=$('paste').value;if(!t.trim())return;const r=ItemText.parse(D,t),p=$('pmsg');if(r.error){p.className='sm bad';p.textContent=r.error;return}
-  push();const same=r.cls===S.cls;S.cls=r.cls;S.name=r.base;S.ilvl=r.ilvl;S.item=r.item;S.log='';if(!same){S.tg=[];S.pick={}}p.className='sm '+(r.warn.length?'gold':'ok');p.textContent=(r.warn.join(' ')||`Leído: ${r.item.m.length} mods.`)+(same?'':' Cambió el tipo de objeto: elige qué quieres que tenga.')+(!r.adv&&r.item.m.length?' Con Ctrl+Alt+C la lectura es más exacta.':'');$('paste').value='';drawP();all()});
+ $('paste').addEventListener('input',()=>{const t=$('paste').value;if(t.trim())ingest(t)});
+ document.addEventListener('paste',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const t=e.clipboardData.getData('text');if(/Rarity:|Rareza:/.test(t)){e.preventDefault();ingest(t)}});
+ $('float').onclick=openBot;$('step').addEventListener('click',e=>act(e,window));$('fit').onclick=fitTiers;
+ $('sty').onclick=e=>{const n=e.target.dataset.sty;if(n){S.tg=style(n);$('fmsg').textContent='';all();if(+$('bud').value>0)fitTiers()}};
  $('cls').onchange=e=>{push();S.cls=e.target.value;S.name='';S.item={r:0,m:[]};S.tg=[];S.pick={};S.log='';drawP();all()};
  $('ilvl').onchange=e=>{S.ilvl=Math.max(1,Math.min(100,+e.target.value||1));all()};
  $('rar').onchange=e=>{push();const r=+e.target.value;S.item={r,m:r===2?S.item.m:[]};all()};
@@ -168,12 +219,9 @@ function boot(saved){
   else if(d.want!=null){const mi=+d.want,i=S.tg.findIndex(t=>t.mi===mi);if(i>=0)S.tg[i].ti=+d.ti;else S.tg.push({mi,ti:+d.ti});all()}
   else if(d.have!=null){const m=D.M[d.have],cap=S.item.r===2?3:S.item.r,n=S.item.m.filter(x=>(x.mi==null?(x.side===1?'p':'s'):D.M[x.mi].k)===m.k).length;if(n>=cap||S.item.m.some(x=>x.mi!=null&&D.M[x.mi].f.some(f=>m.f.includes(f)))){$('pmsg').className='sm bad';$('pmsg').textContent=n>=cap?'No queda sitio en ese lado del objeto.':'El objeto ya tiene un mod de esa familia.';$('pmsg').scrollIntoView({block:'center'});return}push();S.item.m.push({mi:+d.have,ti:+d.ti,...(m.ess?{cr:1}:{}),...(m.des?{de:1}:{})});all()}
   else if(d.ban){const i=S.ban.indexOf(d.ban);i<0?S.ban.push(d.ban):S.ban.splice(i,1);drawP();calc()}
-  else if(b.id==='did'){$('paste').focus();$('paste').scrollIntoView({block:'center'})}
-  else if(b.id==='simu'){push();const x=Forge.context(D,S.cls,S.ilvl,S.tg,D.P,1),a=res.step.best,old=S.item,V=it=>{let n=0;for(const q of it.m)n+=wants(q)?10:0;const s=Forge.abstract(x,it);return n-(s?s.t.filter(z=>z===1).length:50)};
-   S.item=Forge.apply(x,S.item,a,Math.random,(of,it)=>of.slice().sort((p,q)=>V({...it,m:it.m.concat(q)})-V({...it,m:it.m.concat(p)}))[0]);if(a.op==='reset')S.name=S.name||'';const nw=S.item.m.filter(m=>!old.m.includes(m)).map(m=>fill(D.M[m.mi],m.ti)),lo=old.m.filter(m=>!S.item.m.includes(m)).map(m=>m.mi!=null?fill(D.M[m.mi],m.ti):m.raw);
-   S.log='Simulación. '+(a.op==='reset'?'Base nueva.':(nw.length?'Salió: '+nw.join('; ')+'. ':'')+(lo.length?'Se fue: '+lo.join('; ')+'.':''));all()}});
+  });
  const ro=new ResizeObserver(hist);ro.observe($('cost'));
- window.claude?.hot?.snapshot?.(()=>S)}
-fetch('data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(async d=>{D=d;try{const p=await fetch('precios.json',{cache:'no-cache'});if(p.ok){const j=await p.json();if(j.divine>0&&j.precios>=D.precios){D.precios=j.precios;D.divine=j.divine;D.auto=true;for(const k in j.P)if(k in D.P&&j.P[k]>0)D.P[k]=+j.P[k]}}}catch(e){}const hot=window.claude?.hot;hot?.ready?hot.ready(boot):boot(hot?.data)}).catch(e=>{console.error(e);$('meta').textContent='No se pudieron cargar los datos. Recarga la página.'})
+ window.claude?.hot?.snapshot?.(()=>({...pack(),v2:1}))}
+fetch('data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(async d=>{D=d;try{if(!localStorage.getItem(KEY)&&localStorage.getItem(OLD))boot.old=await(await fetch('indices-1.0.0.json')).json()}catch(e){}try{const p=await fetch('precios.json',{cache:'no-cache'});if(p.ok){const j=await p.json();if(j.divine>0&&j.precios>=D.precios){D.precios=j.precios;D.divine=j.divine;D.auto=true;for(const k in j.P)if(k in D.P&&j.P[k]>0)D.P[k]=+j.P[k]}}}catch(e){}const hot=window.claude?.hot;hot?.ready?hot.ready(boot):boot(hot?.data)}).catch(e=>{console.error(e);$('meta').textContent='No se pudieron cargar los datos. Recarga la página.'})
 }
 </script></body></html>

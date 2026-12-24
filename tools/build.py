@@ -14,7 +14,7 @@ NAME={'Amulets':'Amuleto','Belts':'Cinturón','Body_Armours':'Armadura de cuerpo
 EL={'chaos':'caos','cold':'frío','fire':'fuego','lightning':'rayo','physical':'físico'}
 WEAP={'Bows','Crossbows','Daggers','OneHand_Maces','OneHand_Swords','Quarterstaves','Quivers','Sceptres','Spears','Staves','TwoHand_Maces','TwoHand_Swords','Wands'}
 JEW={'Amulets','Rings'}
-CORR={'Delirium','Horror','Hysteria','Insanity'}
+CORR={'Delirium','Horror','Hysteria','Insanity','the Sanguar'}
 mods=[];idx={}
 def add(o):
     k=json.dumps(o,sort_keys=True)
@@ -63,6 +63,6 @@ for b in B:
 print('sin precio',miss,'sin peso',unk,'mods',len(mods),'clases',len(out))
 for nm in miss: price[nm]=5
 want=[k for k in price if re.search(r'^(Orb of|Greater Orb|Perfect Orb|Greater (Regal|Exalted|Chaos)|Perfect (Regal|Exalted|Chaos)|(Regal|Exalted|Chaos|Divine|Fracturing|Vaal) Orb)|Essence of|Alloy$|(Annulment|Erasure|Exaltation|Necromancy|Crystallisation|Whittling|Light)$|(Preserved|Ancient|Gnawed) (Jawbone|Rib|Collarbone)|(Iron|Hide|Gold)$',k) and 'Iron Rune' not in k and 'Helbrym' not in k]
-D=dict(patch='1.0.0c',liga=L['league'],precios=L['updatedAt'],divine=L['divine'],P={k:price[k] for k in sorted(want)},C=out,M=mods)
+D=dict(patch='1.0.1',liga=L['league'],precios=L['updatedAt'],divine=L['divine'],P={k:price[k] for k in sorted(want)},C=out,M=mods)
 rows=json.dumps(D,ensure_ascii=False,separators=(',',':'))
 open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../site/data.json'),'w').write(rows); print(len(rows)); print(sorted(want))
