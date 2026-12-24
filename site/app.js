@@ -164,7 +164,9 @@ function verdict(){const s=res.step,m=res.mc,v=[],cost=m&&m.n?m.mean:s&&s.v;if(!
  if(+S.fin>0){const g=S.fin-cost,n=+S.now||0;v.push(n>0&&n>=g?`Conviene parar y vender: ahora vale ${fmt(n)} y seguir ${g>0?'deja '+fmt(g):'pierde '+fmt(-g)} de media.`:g>0?`Seguir rinde ${fmt(g)} de media sobre el precio terminado.`:`Sale mejor comprarlo hecho: craftearlo cuesta ${fmt(cost)} de media y vale ${fmt(+S.fin)}.`)}
  $('verd').textContent=v.join(' ')}
 
-function start(){const spawn=()=>{try{W=new Worker('worker.js');W.onmessage=e=>got(e.data);W.onerror=()=>{W=null;Brain.handle({data:D});calc()};W.postMessage({data:D})}catch(e){W=null;Brain.handle({data:D})}};start.sp=spawn;spawn()}
+function start(){const local=()=>{W=null;Brain.handle({data:D})};
+ // cada aviso se atiende solo si viene del worker en uso, no de uno ya cancelado
+ start.sp=()=>{let w;try{w=W=new Worker('worker.js')}catch(e){return local()}w.onmessage=e=>{if(w===W)got(e.data)};w.onerror=()=>{if(w!==W)return;local();calc()};w.postMessage({data:D})};start.sp()}
 function got(r){if(r.id!==seq)return;if(r.busy)return;if(r.step||r.error||r.fit)solving=false;if(r.fitting||r.fit)return fitted(r);
  if(r.error)res={err:{imposible:'Con estas monedas y este nivel no hay forma de llegar. Revisa las monedas excluidas o baja algún tier.',grande:'Son demasiadas combinaciones. Quita un objetivo.'}[r.error]||'El cálculo falló. Cambia algún dato y vuelve a probar.'};
  if(r.step)res.step=r.step;if(r.mc)res.mc=r.mc;drawR()}
