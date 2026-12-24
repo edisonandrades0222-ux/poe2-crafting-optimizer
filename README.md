@@ -4,19 +4,23 @@ Planificador de crafteo para Path of Exile 2 1.0.1 (liga Conquerors of Wraeclast
 
 **Abrir la app:** https://edisonandrades0222-ux.github.io/poe2-crafting-optimizer/
 
-1. En el juego, con el cliente en inglés, pon el cursor sobre el objeto y pulsa Ctrl+Alt+C.
-2. Pégalo en la app y elige los mods y el tier mínimo que quieres.
-3. La app indica el siguiente paso más barato, su probabilidad y el coste esperado.
+Pensada para quien empieza en PoE 2, en tres pasos:
 
-## Modo bot
+1. **Pieza:** elige qué quieres craftear.
+2. **Objetivo:** elige un estilo y cuánto quieres gastar.
+3. **Craftear:** la app dice qué orbe usar. Toca lo que te salió y aparece el paso siguiente.
 
-«Abrir modo bot» saca una ventana flotante (Chrome o Edge) con el paso siguiente y qué hacer según lo que salga. Tras una tirada, copia el objeto con Ctrl+Alt+C y pulsa «Leer objeto copiado».
+También lee objetos copiados del juego con Ctrl+Alt+C (cliente en inglés). «Avanzado» tiene precios, costes en detalle y todas las opciones.
+
+## Ventana flotante
+
+«Abrir ventana flotante» (Chrome o Edge) deja los pasos sobre el juego.
 
 Solo aconseja: no mueve el ratón, no pulsa teclas ni toca el juego, y lee el portapapeles una vez por cada clic o pegado. Así sigue la [política de GGG](https://www.pathofexile.com/developer/docs#policy), que prohíbe automatizar acciones. No aceptes cambios que rompan esa regla.
 
 ## Estructura
 
-- `site/`: la app, sin paso de compilación. `engine.js` tiene las reglas, el solver y el simulador; `item.js` lee el texto del juego; `worker.js` calcula en segundo plano; `data.json` guarda mods, bases y precios de respaldo.
+- `site/`: la app, sin paso de compilación. `engine.js` tiene las reglas, el solver y el simulador; `item.js` lee el texto del juego; `worker.js` calcula en segundo plano; `app.js` dibuja la interfaz; `es.js` traduce los mods; `data.json` guarda mods, bases y precios de respaldo.
 - `tools/test.js`: pruebas (`node tools/test.js`).
 - `tools/precios.mjs`: descarga los precios de la liga.
 - `tools/build.py`: regenera `data.json` tras un parche.

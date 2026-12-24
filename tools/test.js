@@ -53,6 +53,9 @@ require('../site/worker.js');
 {const c=cl('Rings'),fd=D.M[c.p.find(i=>/increased Fire Damage/.test(D.M[i].t))],lr=D.M[c.s.find(i=>/^# Life Regen/.test(D.M[i].t))];t('Cambios del 1.0.1 en anillos',fd.r[0][3][0].join()==='12,14'&&fd.r[3][3][0].join()==='24,28'&&lr.r[0][2]===800);
  const o=ItemText.parse(D,`Item Class: Rings\nRarity: Rare\nX\nRuby Ring\n--------\nItem Level: 80\n--------\n9% increased Fire Damage\n`);t('Leer un anillo anterior al 1.0.1',o.item.m[0].mi!=null&&o.item.m[0].ti===0)}
 {const c=cl('Boots_str'),f=(re,l)=>{const mi=mod('Boots_str',re);let ti=0;D.M[mi].r.forEach((r,i)=>{if(r[1]<=l)ti=i});return{mi,ti}},q={cls:c.id,ilvl:75,targets:[f(/Movement Speed/,75),f(/maximum Life/,75)],prices:D.P,base:1,ban:[],click:.2,item:{r:0,m:[]}};let R={};const post=m=>Object.assign(R,m);Brain.handle({data:D});
- Brain.handle({...q,id:1,runs:1500,ms:4000},post);const s=R.step,sum=s.after.reduce((a,x)=>a+x.p,0);t('El plan por adelantado cubre todos los casos',Math.abs(sum-1)<1e-6,s.after.map(x=>x.gain+':'+x.next.op+' '+x.p.toFixed(2)).join(' | '));
+ Brain.handle({...q,id:1,runs:1500,ms:4000,sync:1},post);const s=R.step,sum=s.after.reduce((a,x)=>a+x.p,0);t('El plan por adelantado cubre todos los casos',Math.abs(sum-1)<1e-6,s.after.map(x=>x.gain+':'+x.next.op+' '+x.p.toFixed(2)).join(' | '));
  R={};Brain.handle({...q,id:2,fit:1,budget:30},post);t('Ajuste al presupuesto',R.fit.ok&&R.fit.v<=30&&R.fit.ti.some((x,i)=>x>0),JSON.stringify(R.fit))}
+require('../site/es.js');
+{const f=new Set();for(const c of D.C)for(const i of c.p.concat(c.s))if(!Es.name(D.M[i].t))f.add(D.M[i].t);t('Todos los mods normales tienen nombre en español',f.size===0,[...f].join(' | '))}
+{const x=F.context(D,'Boots_dex',82,T,D.P,1),s=F.abstract(x,{r:2,m:[{mi:null,side:2}],c:1,d:1,g:1});t('Objeto marcado a mano conserva sus límites',s.c===1&&s.d===1&&s.g===1&&s.fs===1)}
 console.log(ok,'ok',ko,'fallos');process.exit(ko?1:0);

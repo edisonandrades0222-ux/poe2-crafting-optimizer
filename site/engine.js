@@ -274,6 +274,8 @@ function abstract(ctx, it, sticky) {
     if (i >= 0 && !s.t[i] && ctx.T[i].side === sd) { if (x.fr) return null; s.t[i] = 1; }
     else s[(x.fr ? 'l' : 'f') + (sd === P ? 'p' : 's')]++;
   }
+  // lo que se sabe del objeto aunque no se identifique el mod (resultado marcado a mano)
+  if (it.c) s.c = 1; if (it.d) s.d = 1; if (it.g) s.g = 1;
   if (sticky) { s.c |= sticky.c; s.d |= sticky.d; s.g |= sticky.g; }
   // relleno fracturado previo ocupa sitio para siempre
   if ((s.lp && ctx.T.filter(t => t.side === P).length + s.lp > 3) || (s.ls && ctx.T.filter(t => t.side === S).length + s.ls > 3)) return null;
@@ -328,9 +330,9 @@ function apply(ctx, item, a, rnd, pick) {
   return it;
 }
 const bestPick = (ctx, sol, st) => (of, it) => { let b = of[0], bv = Infinity; for (const x of of) { const s = abstract(ctx, { ...it, m: it.m.concat(x) }, st), v = s ? sol.V(s) ?? 1e9 : 1e9; if (v < bv) { bv = v; b = x; } } return b; };
-/** Monte Carlo con el motor exacto siguiendo la política óptima. */
-function simulate(ctx, sol, item, runs, ms, rnd = Math.random, progress) {
-  const t0 = Date.now(), cost = [], steps = []; const use = new Map(); let lost = 0;
+/** Monte Carlo con el motor exacto siguiendo la política óptima. Cede el control cada cierto número de acciones. */
+function* simSteps(ctx, sol, item, runs, ms, rnd = Math.random, progress) {
+  const t0 = Date.now(), cost = [], steps = []; const use = new Map(); let lost = 0, tick = 0;
   for (let r = 0; r < runs && Date.now() - t0 < ms; r++) {
     let it = item ? { ...item, m: item.m.slice() } : { r: 0, m: [] }, c = 0, k = 0, st = { c: 0, d: 0, g: 0 }; const u = new Map(); let ok = false;
     for (; k < 200000; k++) {
@@ -340,7 +342,7 @@ function simulate(ctx, sol, item, runs, ms, rnd = Math.random, progress) {
       if (a.op === 'reset') st = { c: 0, d: 0, g: 0 }; else { st.c = s.c; st.d = s.d | (a.op === 'bone'); st.g = s.g | (a.op === 'forge'); if (a.op === 'ess' || a.op === 'pess') st.c = 1; }
       c += a.cost - ctx.click; for (const [n, q] of a.use) u.set(n, (u.get(n) || 0) + q);
       it = apply(ctx, it, a, rnd, bestPick(ctx, sol, st));
-      if ((k & 1023) === 0 && Date.now() - t0 > ms) break;
+      if ((++tick & 2047) === 0) yield; if ((k & 1023) === 0 && Date.now() - t0 > ms) break;
     }
     if (!ok) { lost++; continue; }
     cost.push(c); steps.push(k); for (const [n, q] of u) use.set(n, (use.get(n) || 0) + q);
@@ -349,8 +351,9 @@ function simulate(ctx, sol, item, runs, ms, rnd = Math.random, progress) {
   const o = cost.slice().sort((x, y) => x - y), pc = p => o[Math.min(o.length - 1, Math.floor(o.length * p))];
   return { n: o.length, lost, mean: o.reduce((x, y) => x + y, 0) / o.length, p10: pc(.1), p50: pc(.5), p75: pc(.75), p95: pc(.95), p99: pc(.99), steps: steps.reduce((x, y) => x + y, 0) / steps.length, use: [...use].map(([n, q]) => [n, q / o.length]).sort((x, y) => y[1] - x[1]), sorted: o };
 }
+function simulate(...a) { const g = simSteps(...a); let r; while (!(r = g.next()).done); return r.value; }
 /** Solve + acceso rápido a la acción. */
 function plan(ctx, start) { const s = solve(ctx, start); if (!s.error) { const memo = new Map(); s.get2 = x => { const k = keyOf(x); if (!memo.has(k)) { const g = s.get(x); memo.set(k, g && g.a); } return memo.get(k); }; } return s; }
 
-root.Forge = { context, plan, simulate, abstract, actions, apply, wanted, options, bestPick, done, keyOf, bit, NORMAL, mside, P, S };
+root.Forge = { context, plan, simulate, simSteps, abstract, actions, apply, wanted, options, bestPick, done, keyOf, bit, NORMAL, mside, P, S };
 })(typeof self !== 'undefined' ? self : globalThis);
